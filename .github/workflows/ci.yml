@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: pytest
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: npm ci
+      - run: npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env
+      - run: docker compose up --build --detach --wait --wait-timeout 180
+      - name: Check the API and the web app
+        run: |
+          curl --fail --silent --show-error --retry 15 --retry-delay 2 --retry-all-errors http://localhost:8000/api/v1/health
+          curl --fail --silent --show-error -F file=@examples/transactions.csv http://localhost:8000/api/v1/transactions/import
+          curl --fail --silent --show-error http://localhost:8000/api/v1/cases/acc_A/graph | grep risk
+          curl --fail --silent --show-error --retry 15 --retry-delay 2 --retry-all-errors --output /dev/null http://localhost:3000
+      - if: failure()
+        run: docker compose logs
