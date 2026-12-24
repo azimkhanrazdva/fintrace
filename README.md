@@ -1,5 +1,7 @@
 # FinTrace
 
+[![CI](https://github.com/azimkhanrazdva/fintrace/actions/workflows/ci.yml/badge.svg)](https://github.com/azimkhanrazdva/fintrace/actions/workflows/ci.yml)
+
 **Explainable Graph Intelligence for Financial Investigations**
 
 FinTrace is an open-source graph intelligence platform for exploring suspicious financial activity and building explainable investigation cases from connected transaction data.
